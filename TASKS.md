@@ -49,6 +49,7 @@ This document outlines the major tasks for building the Crab-VMM micro-VM monito
   - [ ] Begin with basic VirtIO device trait definition
   - [ ] Implement initial `virtio-rng` device (simplest to start with)
   - [ ] Set up device registration and activation framework
+  - [ ] Add integration tests for device functionality
 
 ## Component Implementation
 
@@ -212,6 +213,8 @@ This document outlines the major tasks for building the Crab-VMM micro-VM monito
 - [ ] Implement integration tests with macro-generated test helpers.
 - [ ] Create fuzz targets in crab-fuzz for all parsing logic.
 - [ ] Property tests for memory calculations and device state machines.
+- [ ] Add end-to-end tests for VM lifecycle and guest execution.
+- [ ] Validate device interactions with integration tests.
 
 ## CI/Release Pipeline
 
@@ -223,6 +226,8 @@ This document outlines the major tasks for building the Crab-VMM micro-VM monito
 - [ ] **Notarization**: Apple notarization for security compliance.
 - [ ] **Release Automation**: `cargo-release` for version bumps and changelogs.
 - [ ] **Distribution**: Homebrew cask for `brew install crab-vmm`.
+- [ ] **Integration Testing**: Automate VM lifecycle and device interaction tests in CI.
+- [ ] **Fuzzing Integration**: Continuous fuzzing for MMIO handlers and guest memory access.
 
 ## Developer Experience
 

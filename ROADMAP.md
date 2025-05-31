@@ -41,6 +41,8 @@ The VMM will use a simple event-loop/thread model: a main thread for VM setup an
 - [ ] **FFI Compliance Testing**: Automated ctest validation of C API bindings
 - [ ] **Property-Based Testing**: Register access round-trip validation with proptest
 - [ ] End-to-end Linux boot capability
+- [ ] Integration tests for VM lifecycle and device interactions
+- [ ] Profiling and benchmarking tools for performance validation
 
 ### Phase 3: Device Integration (MACRO-ENHANCED)
 - [ ] Virtio-MMIO device framework using `virtio_device!` macro
@@ -48,6 +50,8 @@ The VMM will use a simple event-loop/thread model: a main thread for VM setup an
 - [ ] virtio-net with `virtio_mmio_registers!` and vmnet integration
 - [ ] virtio-rng using standardized device macro patterns
 - [ ] Device discovery with `mmio_handler!` macro system
+- [ ] New macro: `device_lifecycle!` for standardized activation, reset, and teardown
+- [ ] New macro: `guest_mem_safety!` for bounds checking and alignment validation
 
 ### Phase 4: Performance Optimization & Tooling
 - [ ] Boot time optimization with `profile_span!` instrumentation
