@@ -4,7 +4,7 @@
 //! and lifecycle event management.
 
 use crate::vm::{VmConfig, VmHandle};
-use crab_types::{CrabResult, CrabError};
+use crab_types::{CrabError, CrabResult};
 use std::time::{Duration, Instant};
 
 /// VM lifecycle states
@@ -51,7 +51,7 @@ impl VmLifecycle {
     }
 
     /// Start VM boot sequence
-    pub fn start(&mut self, handle: &VmHandle) -> CrabResult<()> {
+    pub fn start(&mut self, handle: &mut VmHandle) -> CrabResult<()> {
         match self.state {
             VmState::Created | VmState::Stopped => {
                 self.state = VmState::Booting;
@@ -60,9 +60,10 @@ impl VmLifecycle {
                 self.start_time = Some(Instant::now());
                 Ok(())
             }
-            _ => Err(CrabError::InvalidVmState(
-                format!("Cannot start VM in state {:?}", self.state)
-            ))
+            _ => Err(CrabError::InvalidVmState(format!(
+                "Cannot start VM in state {:?}",
+                self.state
+            ))),
         }
     }
 
@@ -73,9 +74,10 @@ impl VmLifecycle {
                 self.state = VmState::Paused;
                 Ok(())
             }
-            _ => Err(CrabError::InvalidVmState(
-                format!("Cannot pause VM in state {:?}", self.state)
-            ))
+            _ => Err(CrabError::InvalidVmState(format!(
+                "Cannot pause VM in state {:?}",
+                self.state
+            ))),
         }
     }
 
@@ -86,9 +88,10 @@ impl VmLifecycle {
                 self.state = VmState::Running;
                 Ok(())
             }
-            _ => Err(CrabError::InvalidVmState(
-                format!("Cannot resume VM in state {:?}", self.state)
-            ))
+            _ => Err(CrabError::InvalidVmState(format!(
+                "Cannot resume VM in state {:?}",
+                self.state
+            ))),
         }
     }
 
@@ -101,9 +104,10 @@ impl VmLifecycle {
                 self.state = VmState::Stopped;
                 Ok(())
             }
-            _ => Err(CrabError::InvalidVmState(
-                format!("Cannot shutdown VM in state {:?}", self.state)
-            ))
+            _ => Err(CrabError::InvalidVmState(format!(
+                "Cannot shutdown VM in state {:?}",
+                self.state
+            ))),
         }
     }
 
@@ -148,7 +152,7 @@ mod tests {
     fn test_state_transitions() {
         let config = VmConfig::minimal(64 * MB);
         let mut lifecycle = VmLifecycle::new(config);
-        
+
         // Test invalid transitions
         assert!(lifecycle.pause().is_err());
         assert!(lifecycle.resume().is_err());

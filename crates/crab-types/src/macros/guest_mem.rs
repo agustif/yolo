@@ -1,14 +1,14 @@
 //! Guest memory safety macros
-//! 
+//!
 //! Provides macros for safe guest memory access with automatic bounds
 //! checking and proper error handling for out-of-bounds conditions.
 
 /// Get a bounds-checked pointer to guest memory for a specific type
-/// 
+///
 /// # Safety
 /// The returned pointer is only valid for the lifetime of the guest memory
 /// and must not outlive the memory region.
-/// 
+///
 /// # Example
 /// ```rust
 /// let desc_ptr: *const VirtqDesc = guest_ptr!(guest_mem, addr, VirtqDesc)?;
@@ -20,7 +20,7 @@ macro_rules! guest_ptr {
         let size = core::mem::size_of::<$ty>();
         let addr_val = $addr.raw_value();
         let guest_size = $guest_mem.size();
-        
+
         if addr_val.checked_add(size as u64).unwrap_or(u64::MAX) > guest_size {
             Err($crate::errors::MemoryError::OutOfBounds {
                 addr: addr_val,
@@ -40,11 +40,11 @@ macro_rules! guest_ptr {
 }
 
 /// Get a mutable bounds-checked pointer to guest memory for a specific type
-/// 
+///
 /// # Safety
 /// The returned pointer is only valid for the lifetime of the guest memory
 /// and must not outlive the memory region.
-/// 
+///
 /// # Example
 /// ```rust
 /// let desc_ptr: *mut VirtqDesc = guest_ptr_mut!(guest_mem, addr, VirtqDesc)?;
@@ -56,7 +56,7 @@ macro_rules! guest_ptr_mut {
         let size = core::mem::size_of::<$ty>();
         let addr_val = $addr.raw_value();
         let guest_size = $guest_mem.size();
-        
+
         if addr_val.checked_add(size as u64).unwrap_or(u64::MAX) > guest_size {
             Err($crate::errors::MemoryError::OutOfBounds {
                 addr: addr_val,
@@ -76,7 +76,7 @@ macro_rules! guest_ptr_mut {
 }
 
 /// Safely read a typed object from guest memory with bounds checking
-/// 
+///
 /// # Example
 /// ```rust
 /// let value: u32 = guest_read!(guest_mem, addr, u32)?;
@@ -90,7 +90,7 @@ macro_rules! guest_read {
 }
 
 /// Safely write a typed object to guest memory with bounds checking
-/// 
+///
 /// # Example
 /// ```rust
 /// guest_write!(guest_mem, addr, 0x12345678u32)?;
@@ -99,7 +99,7 @@ macro_rules! guest_read {
 macro_rules! guest_write {
     ($guest_mem:expr, $addr:expr, $value:expr) => {{
         let ptr = $crate::guest_ptr_mut!($guest_mem, $addr, _)?;
-        unsafe { 
+        unsafe {
             ptr.write_unaligned($value);
             Ok(())
         }
@@ -107,7 +107,7 @@ macro_rules! guest_write {
 }
 
 /// Get a bounds-checked slice from guest memory
-/// 
+///
 /// # Example
 /// ```rust
 /// let data = guest_slice!(guest_mem, addr, 1024)?;
@@ -118,7 +118,7 @@ macro_rules! guest_slice {
         let addr_val = $addr.raw_value();
         let len_val = $len as u64;
         let guest_size = $guest_mem.size();
-        
+
         if addr_val.checked_add(len_val).unwrap_or(u64::MAX) > guest_size {
             Err($crate::errors::MemoryError::OutOfBounds {
                 addr: addr_val,
@@ -138,7 +138,7 @@ macro_rules! guest_slice {
 }
 
 /// Get a mutable bounds-checked slice from guest memory
-/// 
+///
 /// # Example
 /// ```rust
 /// let data = guest_slice_mut!(guest_mem, addr, 1024)?;
@@ -150,7 +150,7 @@ macro_rules! guest_slice_mut {
         let addr_val = $addr.raw_value();
         let len_val = $len as u64;
         let guest_size = $guest_mem.size();
-        
+
         if addr_val.checked_add(len_val).unwrap_or(u64::MAX) > guest_size {
             Err($crate::errors::MemoryError::OutOfBounds {
                 addr: addr_val,
@@ -170,7 +170,7 @@ macro_rules! guest_slice_mut {
 }
 
 /// Execute unsafe guest memory operations with safety documentation
-/// 
+///
 /// # Example
 /// ```rust
 /// unsafe_guest!("Reading virtqueue descriptor from guest memory", {
@@ -187,7 +187,7 @@ macro_rules! unsafe_guest {
 }
 
 /// Validate guest memory alignment for a specific type
-/// 
+///
 /// # Example
 /// ```rust
 /// guest_align_check!(addr, VirtqDesc)?;
@@ -197,7 +197,7 @@ macro_rules! guest_align_check {
     ($addr:expr, $ty:ty) => {{
         let alignment = core::mem::align_of::<$ty>() as u64;
         let addr_val = $addr.raw_value();
-        
+
         if addr_val % alignment != 0 {
             Err($crate::errors::MemoryError::InvalidAlignment {
                 addr: addr_val,
@@ -210,7 +210,7 @@ macro_rules! guest_align_check {
 }
 
 /// Copy data from guest memory to host buffer with bounds checking
-/// 
+///
 /// # Example
 /// ```rust
 /// let mut buffer = [0u8; 512];
@@ -226,7 +226,7 @@ macro_rules! guest_copy_to_host {
 }
 
 /// Copy data from host buffer to guest memory with bounds checking
-/// 
+///
 /// # Example
 /// ```rust
 /// let data = b"Hello, guest!";
@@ -242,7 +242,7 @@ macro_rules! guest_copy_from_host {
 }
 
 /// Iterate over guest memory regions safely
-/// 
+///
 /// # Example
 /// ```rust
 /// guest_foreach!(guest_mem, base_addr, count, VirtqDesc, |i, desc_addr| {
@@ -255,18 +255,20 @@ macro_rules! guest_copy_from_host {
 macro_rules! guest_foreach {
     ($guest_mem:expr, $base_addr:expr, $count:expr, $ty:ty, |$idx:ident, $addr:ident| $body:expr) => {{
         let item_size = core::mem::size_of::<$ty>() as u64;
-        let total_size = item_size.checked_mul($count as u64)
-            .ok_or($crate::errors::MemoryError::InvalidAddress($base_addr.raw_value()))?;
-        
+        let total_size = item_size.checked_mul($count as u64).ok_or(
+            $crate::errors::MemoryError::InvalidAddress($base_addr.raw_value()),
+        )?;
+
         // Validate the entire range first
         if !$guest_mem.is_valid_range($base_addr, total_size) {
             return Err($crate::errors::MemoryError::OutOfBounds {
                 addr: $base_addr.raw_value(),
                 size: total_size,
                 limit: $guest_mem.size(),
-            }.into());
+            }
+            .into());
         }
-        
+
         for $idx in 0..$count {
             let offset = item_size * ($idx as u64);
             let $addr = $crate::traits::GuestAddress($base_addr.raw_value() + offset);
@@ -277,7 +279,7 @@ macro_rules! guest_foreach {
 }
 
 /// Zero out a region of guest memory safely
-/// 
+///
 /// # Example
 /// ```rust
 /// guest_zero!(guest_mem, addr, 4096)?;

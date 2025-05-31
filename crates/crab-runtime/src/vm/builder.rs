@@ -2,9 +2,11 @@
 //!
 //! Provides a fluent API for configuring virtual machines before creation.
 
-use crate::vm::{VirtualMachine, VmConfig, BootConfig, DeviceConfig};
-use crab_types::{CrabResult, CrabError};
+use crate::vm::metrics::VmRuntimeMetrics;
+use crate::vm::{BootConfig, DeviceConfig, VirtualMachine, VmConfig};
+use crab_types::{CrabError, CrabResult};
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 /// Builder for configuring and creating VirtualMachine instances
 ///
@@ -13,6 +15,7 @@ use std::path::{Path, PathBuf};
 #[derive(Debug, Clone)]
 pub struct VmBuilder {
     config: VmConfig,
+    metrics: Option<Arc<VmRuntimeMetrics>>,
 }
 
 impl VmBuilder {
@@ -20,7 +23,17 @@ impl VmBuilder {
     pub fn new() -> Self {
         Self {
             config: VmConfig::default(),
+            metrics: None,
         }
+    }
+
+    /// Set metrics for the VM
+    ///
+    /// # Arguments
+    /// * `metrics` - Arc to VmRuntimeMetrics instance
+    pub fn with_metrics(mut self, metrics: Arc<VmRuntimeMetrics>) -> Self {
+        self.metrics = Some(metrics);
+        self
     }
 
     /// Set memory size for the VM
@@ -31,7 +44,7 @@ impl VmBuilder {
     /// # Example
     /// ```rust
     /// use crab_runtime::{VirtualMachine, MB};
-    /// 
+    ///
     /// let vm = VirtualMachine::builder()
     ///     .memory(512 * MB)
     ///     .build()?;
@@ -137,9 +150,14 @@ impl VmBuilder {
     pub fn build(self) -> CrabResult<VirtualMachine> {
         self.validate()?;
 
+        let metrics = self.metrics.ok_or(CrabError::InvalidConfiguration(
+            "Metrics not provided to VM builder".into(),
+        ))?;
+
         Ok(VirtualMachine {
             config: self.config,
             handle: None,
+            metrics: Some(metrics),
         })
     }
 
@@ -153,45 +171,47 @@ impl VmBuilder {
         // Memory validation
         if self.config.memory_size == 0 {
             return Err(CrabError::InvalidConfiguration(
-                "Memory size cannot be zero".to_string()
+                "Memory size cannot be zero".to_string(),
             ));
         }
 
         // Ensure memory is 16KB aligned for Apple Silicon
         if self.config.memory_size % 16384 != 0 {
             return Err(CrabError::InvalidConfiguration(
-                "Memory size must be 16KB aligned".to_string()
+                "Memory size must be 16KB aligned".to_string(),
             ));
         }
 
         // vCPU validation
         if self.config.vcpu_count == 0 {
             return Err(CrabError::InvalidConfiguration(
-                "vCPU count cannot be zero".to_string()
+                "vCPU count cannot be zero".to_string(),
             ));
         }
 
         if self.config.vcpu_count > 64 {
             return Err(CrabError::InvalidConfiguration(
-                "vCPU count cannot exceed 64".to_string()
+                "vCPU count cannot exceed 64".to_string(),
             ));
         }
 
         // Kernel validation
         if let Some(ref kernel_path) = self.config.boot.kernel_path {
             if !kernel_path.exists() {
-                return Err(CrabError::InvalidConfiguration(
-                    format!("Kernel file does not exist: {}", kernel_path.display())
-                ));
+                return Err(CrabError::InvalidConfiguration(format!(
+                    "Kernel file does not exist: {}",
+                    kernel_path.display()
+                )));
             }
         }
 
         // Rootfs validation
         if let Some(ref rootfs_path) = self.config.boot.rootfs_path {
             if !rootfs_path.exists() {
-                return Err(CrabError::InvalidConfiguration(
-                    format!("Rootfs file does not exist: {}", rootfs_path.display())
-                ));
+                return Err(CrabError::InvalidConfiguration(format!(
+                    "Rootfs file does not exist: {}",
+                    rootfs_path.display()
+                )));
             }
         }
 
@@ -199,13 +219,14 @@ impl VmBuilder {
         if self.config.devices.block_enabled {
             if let Some(ref block_path) = self.config.devices.block_image {
                 if !block_path.exists() {
-                    return Err(CrabError::InvalidConfiguration(
-                        format!("Block device image does not exist: {}", block_path.display())
-                    ));
+                    return Err(CrabError::InvalidConfiguration(format!(
+                        "Block device image does not exist: {}",
+                        block_path.display()
+                    )));
                 }
             } else {
                 return Err(CrabError::InvalidConfiguration(
-                    "Block device enabled but no image specified".to_string()
+                    "Block device enabled but no image specified".to_string(),
                 ));
             }
         }
@@ -264,9 +285,7 @@ mod tests {
 
     #[test]
     fn test_zero_memory_validation() {
-        let result = VmBuilder::new()
-            .memory(0)
-            .build();
+        let result = VmBuilder::new().memory(0).build();
 
         assert!(result.is_err());
     }

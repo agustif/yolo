@@ -1,5 +1,9 @@
 # Crab-VMM Development Roadmap
 
+![status-experimental](https://img.shields.io/badge/status-experimental-orange)
+
+**⚠️ Crab-VMM is pre-alpha research code.** It is *not* hardened, audited, or supported for any production workload. Expect breaking changes and security gaps. Use only in disposable test environments.
+
 This document outlines the planned timeline and key deliverables for the Crab-VMM project, focusing on achieving cross-platform support.
 
 ## Timeline

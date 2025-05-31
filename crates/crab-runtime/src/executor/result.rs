@@ -3,27 +3,27 @@
 //! Provides structured types for capturing and handling execution results
 //! from VM guest operations.
 
+use serde::{Deserialize, Serialize};
 use std::time::Duration;
-use serde::{Serialize, Deserialize};
 
 /// Result of executing code or commands in a VM
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ExecutionResult {
     /// Standard output captured from execution
     pub stdout: String,
-    
+
     /// Standard error captured from execution
     pub stderr: String,
-    
+
     /// Exit status of the executed command
     pub status: ExecutionStatus,
-    
+
     /// Time taken for execution
     pub duration: Duration,
-    
+
     /// Maximum memory used during execution (bytes)
     pub memory_peak: Option<u64>,
-    
+
     /// Number of VM exits during execution
     pub vm_exits: Option<u64>,
 }
@@ -33,19 +33,19 @@ pub struct ExecutionResult {
 pub enum ExecutionStatus {
     /// Execution completed successfully
     Success,
-    
+
     /// Execution failed with exit code
     Failed(i32),
-    
+
     /// Execution was killed due to timeout
     Timeout,
-    
+
     /// Execution was killed due to resource limits
     ResourceLimit,
-    
+
     /// VM crashed or became unresponsive
     VmCrash,
-    
+
     /// Unknown execution state
     Unknown,
 }
@@ -62,7 +62,7 @@ impl ExecutionResult {
             vm_exits: None,
         }
     }
-    
+
     /// Create a new failed execution result
     pub fn failed(exit_code: i32, stderr: String, duration: Duration) -> Self {
         Self {
@@ -74,7 +74,7 @@ impl ExecutionResult {
             vm_exits: None,
         }
     }
-    
+
     /// Create a timeout execution result
     pub fn timeout(partial_output: String, duration: Duration) -> Self {
         Self {
@@ -86,17 +86,17 @@ impl ExecutionResult {
             vm_exits: None,
         }
     }
-    
+
     /// Check if execution was successful
     pub fn is_success(&self) -> bool {
         matches!(self.status, ExecutionStatus::Success)
     }
-    
+
     /// Check if execution failed
     pub fn is_failure(&self) -> bool {
         !self.is_success()
     }
-    
+
     /// Get exit code if available
     pub fn exit_code(&self) -> Option<i32> {
         match self.status {
@@ -105,7 +105,7 @@ impl ExecutionResult {
             _ => None,
         }
     }
-    
+
     /// Get combined output (stdout + stderr)
     pub fn combined_output(&self) -> String {
         if self.stderr.is_empty() {
@@ -116,25 +116,28 @@ impl ExecutionResult {
             format!("{}\n{}", self.stdout, self.stderr)
         }
     }
-    
+
     /// Set memory peak usage
     pub fn with_memory_peak(mut self, peak_bytes: u64) -> Self {
         self.memory_peak = Some(peak_bytes);
         self
     }
-    
+
     /// Set VM exit count
     pub fn with_vm_exits(mut self, exits: u64) -> Self {
         self.vm_exits = Some(exits);
         self
     }
-    
+
     /// Get execution summary for logging
     pub fn summary(&self) -> String {
         match self.status {
             ExecutionStatus::Success => {
-                format!("Success in {:?}, {} bytes output", 
-                       self.duration, self.stdout.len())
+                format!(
+                    "Success in {:?}, {} bytes output",
+                    self.duration,
+                    self.stdout.len()
+                )
             }
             ExecutionStatus::Failed(code) => {
                 format!("Failed with exit code {} in {:?}", code, self.duration)
@@ -174,11 +177,9 @@ mod tests {
 
     #[test]
     fn test_execution_result_success() {
-        let result = ExecutionResult::success(
-            "Hello World".to_string(),
-            Duration::from_millis(100)
-        );
-        
+        let result =
+            ExecutionResult::success("Hello World".to_string(), Duration::from_millis(100));
+
         assert!(result.is_success());
         assert!(!result.is_failure());
         assert_eq!(result.exit_code(), Some(0));
@@ -187,12 +188,9 @@ mod tests {
 
     #[test]
     fn test_execution_result_failed() {
-        let result = ExecutionResult::failed(
-            1,
-            "Error message".to_string(),
-            Duration::from_millis(50)
-        );
-        
+        let result =
+            ExecutionResult::failed(1, "Error message".to_string(), Duration::from_millis(50));
+
         assert!(!result.is_success());
         assert!(result.is_failure());
         assert_eq!(result.exit_code(), Some(1));
@@ -201,11 +199,8 @@ mod tests {
 
     #[test]
     fn test_execution_result_timeout() {
-        let result = ExecutionResult::timeout(
-            "Partial".to_string(),
-            Duration::from_secs(30)
-        );
-        
+        let result = ExecutionResult::timeout("Partial".to_string(), Duration::from_secs(30));
+
         assert!(result.is_failure());
         assert_eq!(result.status, ExecutionStatus::Timeout);
         assert_eq!(result.stdout, "Partial");
@@ -213,12 +208,10 @@ mod tests {
 
     #[test]
     fn test_combined_output() {
-        let mut result = ExecutionResult::success(
-            "stdout content".to_string(),
-            Duration::from_millis(10)
-        );
+        let mut result =
+            ExecutionResult::success("stdout content".to_string(), Duration::from_millis(10));
         result.stderr = "stderr content".to_string();
-        
+
         let combined = result.combined_output();
         assert!(combined.contains("stdout content"));
         assert!(combined.contains("stderr content"));
@@ -236,7 +229,7 @@ mod tests {
         let result = ExecutionResult::success("output".to_string(), Duration::from_millis(100))
             .with_memory_peak(1024 * 1024)
             .with_vm_exits(42);
-        
+
         assert_eq!(result.memory_peak, Some(1024 * 1024));
         assert_eq!(result.vm_exits, Some(42));
     }
@@ -247,7 +240,7 @@ mod tests {
         let summary = result.summary();
         assert!(summary.contains("Success"));
         assert!(summary.contains("4 bytes"));
-        
+
         let failed = ExecutionResult::failed(1, "error".to_string(), Duration::from_millis(50));
         let summary = failed.summary();
         assert!(summary.contains("Failed with exit code 1"));

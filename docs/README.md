@@ -1,6 +1,10 @@
 # Crab-VMM
 
-A fast-boot micro-VM monitor targeting macOS (Apple Silicon + Intel), built in Rust.
++![status-experimental](https://img.shields.io/badge/status-experimental-orange)
++
++**⚠️ Crab-VMM is pre-alpha research code.** It is *not* hardened, audited, or supported for any production workload. Expect breaking changes and security gaps. Use only in disposable test environments.
+
+ A fast-boot micro-VM monitor targeting macOS (Apple Silicon + Intel), built in Rust.
 
 ## Project Goal
 

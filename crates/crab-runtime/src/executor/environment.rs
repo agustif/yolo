@@ -3,37 +3,37 @@
 //! Defines environment settings, working directories, resource limits,
 //! and other execution context for programs running in VMs.
 
+use crate::executor::{DEFAULT_TIMEOUT, MAX_OUTPUT_SIZE};
 use std::collections::HashMap;
 use std::time::Duration;
-use crate::executor::{DEFAULT_TIMEOUT, MAX_OUTPUT_SIZE};
 
 /// Execution environment configuration for guest programs
 #[derive(Debug, Clone)]
 pub struct ExecutionEnvironment {
     /// Working directory in guest filesystem
     pub working_dir: String,
-    
+
     /// Environment variables to set
     pub env_vars: HashMap<String, String>,
-    
+
     /// Execution timeout
     pub timeout: Duration,
-    
+
     /// Maximum output size to capture
     pub max_output: usize,
-    
+
     /// Maximum memory usage (bytes)
     pub memory_limit: Option<u64>,
-    
+
     /// CPU time limit
     pub cpu_limit: Option<Duration>,
-    
+
     /// User ID to run as
     pub uid: Option<u32>,
-    
+
     /// Group ID to run as  
     pub gid: Option<u32>,
-    
+
     /// Additional security restrictions
     pub restrictions: SecurityRestrictions,
 }
@@ -43,16 +43,16 @@ pub struct ExecutionEnvironment {
 pub struct SecurityRestrictions {
     /// Disable network access
     pub no_network: bool,
-    
+
     /// Disable filesystem writes
     pub read_only_fs: bool,
-    
+
     /// Disable process creation
     pub no_fork: bool,
-    
+
     /// Disable system calls
     pub restricted_syscalls: Vec<String>,
-    
+
     /// Chroot directory
     pub chroot: Option<String>,
 }
@@ -90,14 +90,14 @@ impl ExecutionEnvironment {
     pub fn minimal() -> Self {
         Self::default()
     }
-    
+
     /// Create a sandboxed execution environment
     pub fn sandboxed() -> Self {
         Self {
             working_dir: "/sandbox".to_string(),
             env_vars: HashMap::new(),
             timeout: Duration::from_secs(10),
-            max_output: 64 * 1024, // 64KB
+            max_output: 64 * 1024,                 // 64KB
             memory_limit: Some(128 * 1024 * 1024), // 128MB
             cpu_limit: Some(Duration::from_secs(5)),
             uid: Some(1000),
@@ -115,19 +115,19 @@ impl ExecutionEnvironment {
             },
         }
     }
-    
+
     /// Create environment for Python execution
     pub fn python() -> Self {
         let mut env_vars = HashMap::new();
         env_vars.insert("PYTHONUNBUFFERED".to_string(), "1".to_string());
         env_vars.insert("PYTHONIOENCODING".to_string(), "utf-8".to_string());
         env_vars.insert("PYTHONDONTWRITEBYTECODE".to_string(), "1".to_string());
-        
+
         Self {
             working_dir: "/tmp".to_string(),
             env_vars,
             timeout: Duration::from_secs(30),
-            max_output: 512 * 1024, // 512KB
+            max_output: 512 * 1024,                // 512KB
             memory_limit: Some(256 * 1024 * 1024), // 256MB
             cpu_limit: Some(Duration::from_secs(15)),
             uid: None,
@@ -135,81 +135,84 @@ impl ExecutionEnvironment {
             restrictions: SecurityRestrictions::default(),
         }
     }
-    
+
     /// Set working directory
     pub fn with_working_dir<S: Into<String>>(mut self, dir: S) -> Self {
         self.working_dir = dir.into();
         self
     }
-    
+
     /// Add environment variable
     pub fn with_env_var<K: Into<String>, V: Into<String>>(mut self, key: K, value: V) -> Self {
         self.env_vars.insert(key.into(), value.into());
         self
     }
-    
+
     /// Set execution timeout
     pub fn with_timeout(mut self, timeout: Duration) -> Self {
         self.timeout = timeout;
         self
     }
-    
+
     /// Set memory limit
     pub fn with_memory_limit(mut self, limit: u64) -> Self {
         self.memory_limit = Some(limit);
         self
     }
-    
+
     /// Set CPU time limit
     pub fn with_cpu_limit(mut self, limit: Duration) -> Self {
         self.cpu_limit = Some(limit);
         self
     }
-    
+
     /// Set user/group IDs
     pub fn with_uid_gid(mut self, uid: u32, gid: u32) -> Self {
         self.uid = Some(uid);
         self.gid = Some(gid);
         self
     }
-    
+
     /// Apply security restrictions
     pub fn with_restrictions(mut self, restrictions: SecurityRestrictions) -> Self {
         self.restrictions = restrictions;
         self
     }
-    
+
     /// Get environment variables as string pairs
     pub fn env_pairs(&self) -> Vec<(&str, &str)> {
-        self.env_vars.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect()
+        self.env_vars
+            .iter()
+            .map(|(k, v)| (k.as_str(), v.as_str()))
+            .collect()
     }
-    
+
     /// Validate environment configuration
     pub fn validate(&self) -> Result<(), String> {
         if self.working_dir.is_empty() {
             return Err("Working directory cannot be empty".to_string());
         }
-        
+
         if self.timeout.is_zero() {
             return Err("Timeout cannot be zero".to_string());
         }
-        
+
         if self.max_output == 0 {
             return Err("Max output size cannot be zero".to_string());
         }
-        
+
         if let Some(memory_limit) = self.memory_limit {
             if memory_limit == 0 {
                 return Err("Memory limit cannot be zero".to_string());
             }
         }
-        
+
         if let Some(cpu_limit) = self.cpu_limit {
             if cpu_limit.is_zero() {
                 return Err("CPU limit cannot be zero".to_string());
             }
         }
-        
+
         Ok(())
     }
 }
@@ -262,7 +265,7 @@ mod tests {
             .with_timeout(Duration::from_secs(60))
             .with_memory_limit(512 * 1024 * 1024)
             .with_uid_gid(1001, 1001);
-        
+
         assert_eq!(env.working_dir, "/custom");
         assert_eq!(env.env_vars["TEST"], "value");
         assert_eq!(env.timeout, Duration::from_secs(60));
@@ -276,7 +279,7 @@ mod tests {
         let env = ExecutionEnvironment::default()
             .with_env_var("PATH", "/usr/bin")
             .with_env_var("USER", "test");
-        
+
         let pairs = env.env_pairs();
         assert_eq!(pairs.len(), 2);
         assert!(pairs.contains(&("PATH", "/usr/bin")));
@@ -286,14 +289,14 @@ mod tests {
     #[test]
     fn test_validation() {
         let mut env = ExecutionEnvironment::default();
-        
+
         env.working_dir = String::new();
         assert!(env.validate().is_err());
-        
+
         env.working_dir = "/tmp".to_string();
         env.timeout = Duration::ZERO;
         assert!(env.validate().is_err());
-        
+
         env.timeout = Duration::from_secs(1);
         env.max_output = 0;
         assert!(env.validate().is_err());
@@ -308,7 +311,7 @@ mod tests {
             restricted_syscalls: vec!["execve".to_string()],
             chroot: Some("/jail".to_string()),
         };
-        
+
         let env = ExecutionEnvironment::default().with_restrictions(restrictions);
         assert!(env.restrictions.no_network);
         assert!(env.restrictions.read_only_fs);

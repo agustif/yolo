@@ -1,6 +1,6 @@
 use std::env;
-use std::process::Command;
 use std::path::Path;
+use std::process::Command;
 
 fn main() {
     // Only run on macOS with hvf-ffi feature
@@ -26,15 +26,19 @@ fn main() {
         .unwrap_or_else(|_| "target".to_string());
 
     // Create a post-build hook script
-    let entitlements_path = format!("{}/../../entitlements.plist", env::var("CARGO_MANIFEST_DIR").unwrap());
-    
+    let entitlements_path = format!(
+        "{}/../../entitlements.plist",
+        env::var("CARGO_MANIFEST_DIR").unwrap()
+    );
+
     // Print rerun conditions
     println!("cargo:rerun-if-changed=build.rs");
     println!("cargo:rerun-if-changed={}", entitlements_path);
     println!("cargo:rerun-if-env-changed=CARGO_CFG_FEATURE_HVF_FFI");
 
     // Create a post-build script that will sign test binaries
-    let script_content = format!(r#"#!/bin/bash
+    let script_content = format!(
+        r#"#!/bin/bash
 # Auto-entitlements for HVF test binaries
 
 ENTITLEMENTS="{}"
@@ -50,20 +54,17 @@ find "$TARGET_DIR/debug/deps" -name "*crab_hv-*" -type f -perm +111 2>/dev/null 
         fi
     fi
 done
-"#, entitlements_path, target_dir);
+"#,
+        entitlements_path, target_dir
+    );
 
     let script_path = format!("{}/debug/sign_hvf_tests.sh", target_dir);
     if let Ok(()) = std::fs::write(&script_path, script_content) {
         // Make script executable
-        let _ = Command::new("chmod")
-            .arg("+x")
-            .arg(&script_path)
-            .status();
+        let _ = Command::new("chmod").arg("+x").arg(&script_path).status();
 
         // Execute the signing script
-        let _ = Command::new("bash")
-            .arg(&script_path)
-            .status();
+        let _ = Command::new("bash").arg(&script_path).status();
     }
 
     // Link against Hypervisor framework

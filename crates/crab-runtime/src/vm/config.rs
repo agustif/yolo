@@ -12,10 +12,10 @@ pub struct VmConfig {
     pub memory_size: u64,
     pub vcpu_count: u32,
     pub name: String,
-    
+
     /// Boot configuration
     pub boot: BootConfig,
-    
+
     /// Device configuration
     pub devices: DeviceConfig,
 }
@@ -25,19 +25,19 @@ pub struct VmConfig {
 pub struct BootConfig {
     /// Path to kernel image (vmlinux, bzImage, etc.)
     pub kernel_path: Option<PathBuf>,
-    
+
     /// Path to initrd/initramfs image
     pub initrd_path: Option<PathBuf>,
-    
+
     /// Path to root filesystem image
     pub rootfs_path: Option<PathBuf>,
-    
+
     /// Kernel command line arguments
     pub cmdline: String,
-    
+
     /// Boot protocol (direct, BIOS, UEFI)
     pub boot_protocol: BootProtocol,
-    
+
     /// Kernel entry point (for direct boot)
     pub entry_point: Option<u64>,
 }
@@ -47,25 +47,25 @@ pub struct BootConfig {
 pub struct DeviceConfig {
     /// Enable console device for I/O
     pub console_enabled: bool,
-    
+
     /// Capture console output
     pub console_capture: bool,
-    
+
     /// Enable virtio-net networking
     pub network_enabled: bool,
-    
+
     /// Enable virtio-blk block device
     pub block_enabled: bool,
-    
+
     /// Block device image path
     pub block_image: Option<PathBuf>,
-    
+
     /// Enable virtio-rng random device
     pub rng_enabled: bool,
-    
+
     /// Enable 9p filesystem sharing
     pub fs_enabled: bool,
-    
+
     /// 9p shared directory path
     pub fs_share_path: Option<PathBuf>,
 }
@@ -136,7 +136,7 @@ impl VmConfig {
             },
         }
     }
-    
+
     /// Create a development VM configuration
     pub fn development(memory_size: u64) -> Self {
         Self {
@@ -153,7 +153,7 @@ impl VmConfig {
             },
         }
     }
-    
+
     /// Create a Python execution VM configuration
     pub fn python_executor(memory_size: u64) -> Self {
         Self {
@@ -172,33 +172,33 @@ impl VmConfig {
             },
         }
     }
-    
+
     /// Validate configuration parameters
     pub fn validate(&self) -> Result<(), String> {
         if self.memory_size == 0 {
             return Err("Memory size cannot be zero".to_string());
         }
-        
+
         if self.memory_size % 16384 != 0 {
             return Err("Memory size must be 16KB aligned".to_string());
         }
-        
+
         if self.vcpu_count == 0 {
             return Err("vCPU count cannot be zero".to_string());
         }
-        
+
         if self.vcpu_count > 64 {
             return Err("vCPU count cannot exceed 64".to_string());
         }
-        
+
         if self.devices.block_enabled && self.devices.block_image.is_none() {
             return Err("Block device enabled but no image specified".to_string());
         }
-        
+
         if self.devices.fs_enabled && self.devices.fs_share_path.is_none() {
             return Err("Filesystem sharing enabled but no path specified".to_string());
         }
-        
+
         Ok(())
     }
 }
@@ -268,7 +268,7 @@ mod tests {
     fn test_boot_protocol() {
         let config = VmConfig::default();
         assert_eq!(config.boot.boot_protocol, BootProtocol::Direct);
-        
+
         match config.boot.boot_protocol {
             BootProtocol::Direct => (),
             _ => panic!("Expected Direct boot protocol"),

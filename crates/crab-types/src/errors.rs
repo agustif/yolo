@@ -1,5 +1,5 @@
 //! Error types for the Crab VMM
-//! 
+//!
 //! Defines all error conditions that can occur across VMM components.
 //! Maintains no_std compatibility and provides clear error semantics.
 

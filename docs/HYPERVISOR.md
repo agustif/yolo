@@ -1,5 +1,9 @@
 # Apple Hypervisor Framework Documentation
 
+![status-experimental](https://img.shields.io/badge/status-experimental-orange)
+
+**⚠️ Crab-VMM is pre-alpha research code.** It is *not* hardened, audited, or supported for any production workload. Expect breaking changes and security gaps. Use only in disposable test environments.
+
 ## Overview
 
 The Hypervisor framework provides C APIs for creating and controlling hardware-facilitated virtual machines and virtual processors (VMs and vCPUs) from entitled, sandboxed, user-space processes. This framework abstracts virtual machines as processes and virtual processors as threads, enabling virtualization without kernel extensions (KEXTs).

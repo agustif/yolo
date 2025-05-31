@@ -1,10 +1,10 @@
 //! Profiling and hypercall macros
-//! 
+//!
 //! Provides macros for performance profiling, tracing, and hypercall
 //! handling with minimal overhead in production builds.
 
 /// Create a profiling span for performance measurement
-/// 
+///
 /// # Example
 /// ```rust
 /// profile_span!("vm_exit_handler", {
@@ -27,7 +27,7 @@ macro_rules! profile_span {
 }
 
 /// Profile a function call with automatic timing
-/// 
+///
 /// # Example
 /// ```rust
 /// let result = profile_call!("load_kernel", load_kernel(&guest_mem, &kernel_data))?;
@@ -51,7 +51,7 @@ macro_rules! profile_call {
 }
 
 /// Measure and log performance metrics with counters
-/// 
+///
 /// # Example
 /// ```rust
 /// perf_counter!("vm_exits", 1);
@@ -73,7 +73,7 @@ macro_rules! perf_counter {
 }
 
 /// Create a timed scope that logs duration on drop
-/// 
+///
 /// # Example
 /// ```rust
 /// {
@@ -90,14 +90,14 @@ macro_rules! timed_scope {
                 name: &'static str,
                 start: std::time::Instant,
             }
-            
+
             impl Drop for Timer {
                 fn drop(&mut self) {
                     let duration = self.start.elapsed();
                     tracing::debug!("{} completed in {:?}", self.name, duration);
                 }
             }
-            
+
             Timer {
                 name: $name,
                 start: std::time::Instant::now(),
@@ -111,7 +111,7 @@ macro_rules! timed_scope {
 }
 
 /// Handle hypercalls with pattern matching and validation
-/// 
+///
 /// # Example
 /// ```rust
 /// hypercall!(vcpu, {
@@ -125,7 +125,7 @@ macro_rules! hypercall {
     ($vcpu:expr, { $( $call_id:expr => $handler:expr ),+ $(,)? }) => {{
         // Get hypercall number from appropriate register
         let hypercall_num = $vcpu.get_register($crate::traits::CpuRegister::GeneralPurpose(0))?;
-        
+
         match hypercall_num {
             $( $call_id => {
                 tracing::trace!("Handling hypercall {:#x}", $call_id);
@@ -142,7 +142,7 @@ macro_rules! hypercall {
 }
 
 /// Define hypercall constants and handlers
-/// 
+///
 /// # Example
 /// ```rust
 /// hypercall_define!(
@@ -157,7 +157,7 @@ macro_rules! hypercall_define {
         $(
             pub const $name: u64 = $value;
         )+
-        
+
         pub fn hypercall_name(call_id: u64) -> &'static str {
             match call_id {
                 $( $value => stringify!($name), )+
@@ -168,7 +168,7 @@ macro_rules! hypercall_define {
 }
 
 /// Log hypercall entry and exit with parameters
-/// 
+///
 /// # Example
 /// ```rust
 /// hypercall_trace!(HYPERCALL_PUTCHAR, "char={}", char_value, {
@@ -179,25 +179,25 @@ macro_rules! hypercall_define {
 #[macro_export]
 macro_rules! hypercall_trace {
     ($call_id:expr, $fmt:expr, $( $arg:expr ),*, $block:block) => {{
-        tracing::debug!("Hypercall {} entry: {}", 
-                       $crate::hypercall_name($call_id), 
+        tracing::debug!("Hypercall {} entry: {}",
+                       $crate::hypercall_name($call_id),
                        format!($fmt, $( $arg ),*));
-        
+
         let result = $block;
-        
+
         match &result {
-            Ok(ret_val) => tracing::debug!("Hypercall {} exit: success, return={:#x}", 
+            Ok(ret_val) => tracing::debug!("Hypercall {} exit: success, return={:#x}",
                                          $crate::hypercall_name($call_id), ret_val),
-            Err(e) => tracing::debug!("Hypercall {} exit: error: {}", 
+            Err(e) => tracing::debug!("Hypercall {} exit: error: {}",
                                     $crate::hypercall_name($call_id), e),
         }
-        
+
         result
     }};
 }
 
 /// Validate hypercall parameters with bounds checking
-/// 
+///
 /// # Example
 /// ```rust
 /// hypercall_validate!(
@@ -213,7 +213,7 @@ macro_rules! hypercall_validate {
                 "range" => {
                     if !$constraint.contains(&$value) {
                         return Err($crate::errors::HypervisorError::ExecutionFailed(
-                            alloc::format!("Hypercall parameter {} out of range: {:?}", 
+                            alloc::format!("Hypercall parameter {} out of range: {:?}",
                                          stringify!($param), $value)
                         ).into());
                     }
@@ -221,7 +221,7 @@ macro_rules! hypercall_validate {
                 "max" => {
                     if $value > $constraint {
                         return Err($crate::errors::HypervisorError::ExecutionFailed(
-                            alloc::format!("Hypercall parameter {} exceeds maximum: {} > {}", 
+                            alloc::format!("Hypercall parameter {} exceeds maximum: {} > {}",
                                          stringify!($param), $value, $constraint)
                         ).into());
                     }
@@ -229,7 +229,7 @@ macro_rules! hypercall_validate {
                 "min" => {
                     if $value < $constraint {
                         return Err($crate::errors::HypervisorError::ExecutionFailed(
-                            alloc::format!("Hypercall parameter {} below minimum: {} < {}", 
+                            alloc::format!("Hypercall parameter {} below minimum: {} < {}",
                                          stringify!($param), $value, $constraint)
                         ).into());
                     }
@@ -243,7 +243,7 @@ macro_rules! hypercall_validate {
 }
 
 /// Generate flamegraph data for profiling
-/// 
+///
 /// # Example
 /// ```rust
 /// flamegraph_sample!("vm_run_loop");
@@ -255,7 +255,7 @@ macro_rules! flamegraph_sample {
         {
             use std::sync::atomic::{AtomicU64, Ordering};
             static SAMPLE_COUNT: AtomicU64 = AtomicU64::new(0);
-            
+
             let count = SAMPLE_COUNT.fetch_add(1, Ordering::Relaxed);
             if count % 100 == 0 {
                 let backtrace = std::backtrace::Backtrace::capture();
@@ -266,7 +266,7 @@ macro_rules! flamegraph_sample {
 }
 
 /// Memory bandwidth profiling for I/O operations
-/// 
+///
 /// # Example
 /// ```rust
 /// let bytes_transferred = profile_bandwidth!("disk_read", {
@@ -281,16 +281,21 @@ macro_rules! profile_bandwidth {
             let start = std::time::Instant::now();
             let result = $block;
             let duration = start.elapsed();
-            
+
             if let Ok(bytes) = &result {
                 let bytes_val = *bytes as f64;
                 let seconds = duration.as_secs_f64();
                 let bandwidth_mbps = (bytes_val / (1024.0 * 1024.0)) / seconds;
-                
-                tracing::info!("{}: {:.2} MB/s ({} bytes in {:?})", 
-                             $operation, bandwidth_mbps, bytes_val as u64, duration);
+
+                tracing::info!(
+                    "{}: {:.2} MB/s ({} bytes in {:?})",
+                    $operation,
+                    bandwidth_mbps,
+                    bytes_val as u64,
+                    duration
+                );
             }
-            
+
             result
         }
         #[cfg(not(feature = "profiling"))]
@@ -301,7 +306,7 @@ macro_rules! profile_bandwidth {
 }
 
 /// CPU usage tracking for threads
-/// 
+///
 /// # Example
 /// ```rust
 /// cpu_usage_start!("vcpu_thread");
@@ -314,10 +319,10 @@ macro_rules! cpu_usage_start {
         #[cfg(feature = "profiling")]
         {
             thread_local! {
-                static START_TIME: std::cell::Cell<Option<std::time::Instant>> = 
+                static START_TIME: std::cell::Cell<Option<std::time::Instant>> =
                     std::cell::Cell::new(None);
             }
-            
+
             START_TIME.with(|time| {
                 time.set(Some(std::time::Instant::now()));
             });
@@ -331,10 +336,10 @@ macro_rules! cpu_usage_end {
         #[cfg(feature = "profiling")]
         {
             thread_local! {
-                static START_TIME: std::cell::Cell<Option<std::time::Instant>> = 
+                static START_TIME: std::cell::Cell<Option<std::time::Instant>> =
                     std::cell::Cell::new(None);
             }
-            
+
             START_TIME.with(|time| {
                 if let Some(start) = time.get() {
                     let duration = start.elapsed();

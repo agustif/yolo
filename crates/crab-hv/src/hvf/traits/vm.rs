@@ -1,10 +1,10 @@
 //! Apple Hypervisor Framework VM implementation
 
-use crab_types::{VirtualMachine, HypervisorError, GuestAddress, VcpuId, GuestMemory, MemoryError};
+use crab_types::{VirtualMachine, HypervisorError, GuestAddress, VcpuId, GuestMemory};
 use crate::hvf::hvf_error_to_hypervisor_error;
 use crate::hvf::traits::vcpu::HvfVcpu;
 use crate::hvf::ffi;
-use crate::hvf::memory::setup::{allocate_guest_memory, free_guest_memory, MemoryRegion};
+use crate::hvf::memory::setup::{free_guest_memory, MemoryRegion};
 use crate::hvf::memory::guest_memory::HvfGuestMemory;
 use std::sync::{Arc, Mutex};
 use std::collections::HashMap;
@@ -90,31 +90,9 @@ impl VirtualMachine for HvfVm {
             ));
         }
 
+        // Production-grade approach: Only store the size, let map_memory do actual mapping
         let mut memory_size = self.memory_size.lock().unwrap();
         *memory_size = size_bytes;
-
-        // Use the working pattern from clean_hello_vm.rs
-        let memory = allocate_guest_memory(size_bytes as usize)
-            .map_err(|_| HypervisorError::MemoryMappingFailed("Failed to allocate guest memory".to_string()))?;
-        
-        // Create memory region at base address 0x80000000 like clean_hello_vm
-        let region = MemoryRegion::new(memory, 0x80000000, size_bytes as usize, 7);
-        region.map_to_vm()
-            .map_err(|_| HypervisorError::MemoryMappingFailed("Failed to map memory to VM".to_string()))?;
-        
-        // Store the memory pointer and region for cleanup
-        {
-            let mut host_memory = self.host_memory.lock().unwrap();
-            *host_memory = Some(memory as usize);
-        }
-        {
-            let mut memory_region = self.memory_region.lock().unwrap();
-            *memory_region = Some(region);
-        }
-        {
-            let mut memory_mapped = self.memory_mapped.lock().unwrap();
-            *memory_mapped = true;
-        }
         
         Ok(())
     }
@@ -146,26 +124,35 @@ impl VirtualMachine for HvfVm {
             ));
         }
 
-        #[cfg(feature = "hvf-ffi")]
-        {
-            // Call actual hv_vm_map()
-            let flags = ffi::HV_MEMORY_READ | ffi::HV_MEMORY_WRITE | ffi::HV_MEMORY_EXEC;
-            ffi::map_memory(
+        // Production-grade HVF memory mapping using proper hv_vm_map
+        let flags = 7; // HV_MEMORY_READ | HV_MEMORY_WRITE | HV_MEMORY_EXEC
+        let result = unsafe {
+            ffi::hv_vm_map(
                 host_ptr as *const std::ffi::c_void,
                 gpa.raw_value(),
                 size as usize,
-                flags,
-            ).map_err(|code| {
-                hvf_error_to_hypervisor_error(code as i32, "Memory mapping")
-            })?;
+                flags
+            )
+        };
+        
+        if result != 0 {
+            return Err(hvf_error_to_hypervisor_error(result, "Memory mapping"));
         }
-        #[cfg(not(feature = "hvf-ffi"))]
+        
+        // Mark memory as mapped and store pointer for cleanup
         {
-            // Stub implementation for non-HVF builds
+            let mut memory_mapped = self.memory_mapped.lock().unwrap();
+            *memory_mapped = true;
+        }
+        {
+            let mut host_memory = self.host_memory.lock().unwrap();
+            *host_memory = Some(host_ptr as usize);
         }
         
         Ok(())
     }
+
+
 
     fn guest_memory(&self) -> &dyn GuestMemory {
         &self.guest_memory

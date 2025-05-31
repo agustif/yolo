@@ -5,5 +5,11 @@ edition = "2021"
 
 [dependencies]
 crab-types = { path = "../../../crab-types" }
-virtio-devices = "0.1.0"
-virtio-queue = "0.14.0"
+log = "0.4"
+rand = "0.8"
+rand_chacha = "0.3"
+virtio-queue = "0.14"
+# virtio-devices = "0.1" # Not needed directly here
+
+# [dev-dependencies]
+# Add any dev-specific dependencies here

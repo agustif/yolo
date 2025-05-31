@@ -127,8 +127,6 @@ pub trait GuestMemory: Send + Sync {
     /// Write data to guest memory
     fn write(&self, addr: GuestAddress, data: &[u8]) -> Result<(), MemoryError>;
 
-
-
     /// Get the base address of the memory region
     fn base_address(&self) -> GuestAddress;
 
@@ -173,6 +171,12 @@ pub trait KernelLoader: Send + Sync {
     ) -> Result<(), LoaderError>;
 }
 
+/// Trait for requesting device interrupts
+pub trait InterruptRequester: Send + Sync {
+    /// Request an interrupt for the specified vector
+    fn request_interrupt(&self, vector: u32) -> Result<(), CrabError>;
+}
+
 /// Device abstraction trait
 pub trait Device: Send + Sync {
     /// Get unique device identifier
@@ -189,6 +193,13 @@ pub trait Device: Send + Sync {
 
     /// Initialize the device
     fn initialize(&mut self) -> Result<(), DeviceError>;
+
+    /// Activate the device and provide necessary resources (like interrupt requester)
+    fn activate(
+        &mut self,
+        guest_memory: &dyn GuestMemory,
+        interrupt_requester: &dyn InterruptRequester,
+    ) -> Result<(), CrabError>;
 
     /// Reset the device to initial state
     fn reset(&mut self) -> Result<(), DeviceError>;

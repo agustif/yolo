@@ -1,14 +1,14 @@
 //! VM configuration and specification types
-//! 
+//!
 //! Defines the structures used to configure and specify VM parameters,
 //! device configurations, and boot settings.
 
 use core::fmt;
 extern crate alloc;
-use alloc::{string::String, vec::Vec};
-use crate::errors::ConfigurationError;
-use crate::constants::memory::*;
 use crate::constants::cpu::*;
+use crate::constants::memory::*;
+use crate::errors::ConfigurationError;
+use alloc::{string::String, vec::Vec};
 
 /// Complete VM specification
 #[derive(Debug, Clone)]
@@ -195,7 +195,11 @@ impl Default for BootConfig {
 
 impl VmConfig {
     /// Create a new VM configuration with validation
-    pub fn new(memory_size: u64, vcpu_count: u32, name: String) -> Result<Self, ConfigurationError> {
+    pub fn new(
+        memory_size: u64,
+        vcpu_count: u32,
+        name: String,
+    ) -> Result<Self, ConfigurationError> {
         // Validate memory size
         if memory_size < MIN_VM_MEMORY_SIZE {
             return Err(ConfigurationError::InvalidMemorySize(memory_size));
@@ -203,46 +207,46 @@ impl VmConfig {
         if memory_size > MAX_VM_MEMORY_SIZE {
             return Err(ConfigurationError::InvalidMemorySize(memory_size));
         }
-        
+
         // Validate vCPU count
         if vcpu_count == 0 || vcpu_count > MAX_VCPU_COUNT {
             return Err(ConfigurationError::InvalidCpuCount(vcpu_count));
         }
-        
+
         // Validate name
         if name.is_empty() {
             return Err(ConfigurationError::MissingField("name".into()));
         }
-        
+
         Ok(Self {
             memory_size,
             vcpu_count,
             name,
         })
     }
-    
+
     /// Validate the configuration
     pub fn validate(&self) -> Result<(), ConfigurationError> {
         if self.memory_size < MIN_VM_MEMORY_SIZE || self.memory_size > MAX_VM_MEMORY_SIZE {
             return Err(ConfigurationError::InvalidMemorySize(self.memory_size));
         }
-        
+
         if self.vcpu_count == 0 || self.vcpu_count > MAX_VCPU_COUNT {
             return Err(ConfigurationError::InvalidCpuCount(self.vcpu_count));
         }
-        
+
         if self.name.is_empty() {
             return Err(ConfigurationError::MissingField("name".into()));
         }
-        
+
         Ok(())
     }
-    
+
     /// Check if memory size is aligned properly
     pub fn is_memory_aligned(&self) -> bool {
         self.memory_size % PAGE_SIZE == 0
     }
-    
+
     /// Align memory size to page boundary
     pub fn align_memory(&mut self) {
         let remainder = self.memory_size % PAGE_SIZE;
@@ -258,13 +262,13 @@ impl BootConfig {
         if self.kernel.path.is_empty() {
             return Err(ConfigurationError::MissingField("kernel.path".into()));
         }
-        
+
         if self.cmdline.len() > crate::constants::boot::MAX_CMDLINE_LENGTH {
             return Err(ConfigurationError::InvalidDeviceSpec(
-                "Command line too long".into()
+                "Command line too long".into(),
             ));
         }
-        
+
         Ok(())
     }
 }
@@ -278,33 +282,36 @@ impl VmSpec {
             devices: Vec::new(),
         }
     }
-    
+
     /// Add a device to the specification
     pub fn add_device(&mut self, device: DeviceSpec) {
         self.devices.push(device);
     }
-    
+
     /// Validate the entire specification
     pub fn validate(&self) -> Result<(), ConfigurationError> {
         self.config.validate()?;
         self.boot.validate()?;
-        
+
         // Validate devices
         for device in &self.devices {
             device.validate()?;
         }
-        
+
         Ok(())
     }
-    
+
     /// Get the total number of devices
     pub fn device_count(&self) -> usize {
         self.devices.len()
     }
-    
+
     /// Find devices by type
     pub fn devices_of_type(&self, device_type: &str) -> Vec<&DeviceSpec> {
-        self.devices.iter().filter(|d| d.device_type() == device_type).collect()
+        self.devices
+            .iter()
+            .filter(|d| d.device_type() == device_type)
+            .collect()
     }
 }
 
@@ -319,7 +326,7 @@ impl DeviceSpec {
             DeviceSpec::Uart { .. } => "uart",
         }
     }
-    
+
     /// Validate device specification
     pub fn validate(&self) -> Result<(), ConfigurationError> {
         match self {
@@ -359,11 +366,26 @@ impl fmt::Display for DeviceSpec {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             DeviceSpec::VirtioBlk { path, readonly, .. } => {
-                write!(f, "virtio-blk({}{})", path, if *readonly { ",ro" } else { "" })
+                write!(
+                    f,
+                    "virtio-blk({}{})",
+                    path,
+                    if *readonly { ",ro" } else { "" }
+                )
             }
             DeviceSpec::VirtioNet { mac, backend } => {
-                let mac_str = mac.map(|m| alloc::format!("{:02x}:{:02x}:{:02x}:{:02x}:{:02x}:{:02x}", 
-                    m[0], m[1], m[2], m[3], m[4], m[5]))
+                let mac_str = mac
+                    .map(|m| {
+                        alloc::format!(
+                            "{:02x}:{:02x}:{:02x}:{:02x}:{:02x}:{:02x}",
+                            m[0],
+                            m[1],
+                            m[2],
+                            m[3],
+                            m[4],
+                            m[5]
+                        )
+                    })
                     .unwrap_or_else(|| "auto".into());
                 write!(f, "virtio-net(mac={},backend={:?})", mac_str, backend)
             }

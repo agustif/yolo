@@ -1,7 +1,9 @@
 [package]
 name = "crab-cli"
-version = "0.1.0"
+version = "0.0.5-alpha"
 edition = "2021"
+description = "🚧 Experimental micro-VMM – do NOT use in production."
+publish = false
 
 [[bin]]
 name = "crab"
@@ -12,4 +14,6 @@ crab-runtime = { path = "../crab-runtime" }
 anyhow = "1"
 clap = { version = "4", features = ["derive"] }
 env_logger = "0.11"
-log = "0.4" 
+log = "0.4"
+serde_yaml = "0.9"
+toml = "0.8" 

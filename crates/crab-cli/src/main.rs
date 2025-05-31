@@ -2,17 +2,26 @@
 
 use anyhow::Result;
 use clap::Parser;
-use log::error;
+use log::info;
+use std::env;
 use std::path::PathBuf;
 
-// These modules will now be dependencies from other crates
-// mod hypervisor;
-// mod guest_mem;
-// mod loader;
+
+// Import VM runtime components
+use crab_runtime::VirtualMachine;
 
 #[derive(Parser, Debug)]
-#[command(author, version, about, long_about = None)]
+#[command(author, version, about, long_about = None, after_help = "⚠️ This software is experimental – not production-ready.")]
 struct Args {
+    /// Suppress experimental warning banner
+    #[arg(long)]
+    quiet: bool,
+    #[command(subcommand)]
+    command: Option<Commands>,
+}
+
+#[derive(Parser, Debug)]
+struct RunArgs {
     /// Path to the kernel image
     #[arg(long)]
     kernel: PathBuf,
@@ -32,16 +41,12 @@ struct Args {
     /// Number of vCPUs for the VM
     #[arg(long)]
     cpus: u32,
-
-    // Add a subcommand for 'run' based on the example
-    #[command(subcommand)]
-    command: Option<Commands>,
 }
 
 #[derive(Parser, Debug)]
 enum Commands {
     /// Run the micro-VM
-    Run(Args),
+    Run(RunArgs),
 }
 
 fn parse_mem_size(mem_size_str: &str) -> Result<u64> {
@@ -56,45 +61,71 @@ fn parse_mem_size(mem_size_str: &str) -> Result<u64> {
 
 fn main() -> Result<()> {
     env_logger::init();
+    info!("⚠️  YOLO/Crab-VMM is EXPERIMENTAL – not production-ready.");
     let args = Args::parse();
+
+    if !args.quiet && env::var_os("YOLO_NO_WARN").is_none() {
+        eprintln!("⚠️  YOLO/Crab-VMM is EXPERIMENTAL – not production-ready.");
+    }
 
     match args.command {
         Some(Commands::Run(run_args)) => {
-            println!("Parsed arguments: {:?}", run_args);
+            info!("Starting VM with args: {:?}", run_args);
 
-            // This logic will be moved to crab-runtime
-            /*
+            // Parse memory size
             let mem_size_bytes = parse_mem_size(&run_args.mem)?;
-            println!("Memory size: {} bytes", mem_size_bytes);
+            info!("Memory size: {} bytes", mem_size_bytes);
 
-            // Create guest memory
-            let guest_mem = guest_mem::create_guest_memory(mem_size_bytes)?;
-            println!("Created guest memory.");
+            // Create VM using high-level builder API
+            let mut vm = VirtualMachine::builder()
+                .memory(mem_size_bytes)
+                .vcpus(run_args.cpus)
+                .name("crab-vm")
+                .kernel(&run_args.kernel)
+                .initrd(&run_args.initrd)
+                .rootfs(&run_args.rootfs)
+                .with_console()
+                .build()?;
 
-            // Load kernel
-            let kernel_entry = loader::load_linux_kernel(&guest_mem, &run_args.kernel)?;
-            println!("Loaded kernel. Entry point: {:#x}", kernel_entry);
+            info!("VM created successfully");
 
-            // Create VM and vCPU
-            match hypervisor::create_vm_and_vcpu(mem_size_bytes, kernel_entry) {
-                Ok((_vm, _vcpu0)) => {
-                    println!("Successfully created VM and vCPU.");
-                    // TODO: Implement the rest of the VM boot sequence
+            // Start the VM
+            match vm.start() {
+                Ok(()) => {
+                    info!("VM started successfully");
+                    
+                    // VM is now running - demonstrate basic functionality
+                    println!("VM is running. Testing basic commands...");
+                    
+                    // Test shell command execution
+                    match vm.exec(&["echo", "Hello from Crab-VMM!"]) {
+                        Ok(result) => {
+                            println!("Command output: {}", result.stdout);
+                        }
+                        Err(e) => {
+                            info!("Command execution not yet implemented: {}", e);
+                        }
+                    }
+                    
+                    println!("VM demonstration complete. Stopping VM...");
+                    
+                    // Clean shutdown
+                    if let Err(e) = vm.stop() {
+                        eprintln!("Warning: VM stop error: {}", e);
+                    }
+                    
+                    info!("VM stopped successfully");
                 }
                 Err(e) => {
-                    error!("Failed to create VM or vCPU: {}", e);
-                    return Err(e);
+                    eprintln!("VM start failed: {}", e);
+                    return Err(anyhow::anyhow!("Failed to start VM: {}", e));
                 }
             }
-            */
-             println!("CLI parsing complete. Runtime logic will be here.");
         }
         None => {
-            // Handle the case where no subcommand is provided, perhaps show help
-            println!("No command provided. Use 'run'.");
-            // You might want to print the help message here
-            // Args::parse(); // This would print help and exit
+            // Show help when no command provided
+            Args::parse_from(&["crab", "--help"]);
         }
     }
     Ok(())
-} 
+}

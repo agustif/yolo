@@ -1,10 +1,10 @@
 //! VM exit handler macros
-//! 
+//!
 //! Provides macros for cleanly handling VM exits with pattern matching
 //! and automatic error handling for unmatched cases.
 
 /// Handle VM exits with pattern matching and automatic error handling
-/// 
+///
 /// # Example
 /// ```rust
 /// vm_exit_handler!(exit, {
@@ -29,7 +29,7 @@ macro_rules! vm_exit_handler {
 }
 
 /// Handle VM exits with a default fallback handler
-/// 
+///
 /// # Example
 /// ```rust
 /// vm_exit_handler_with_default!(exit, {
@@ -51,7 +51,7 @@ macro_rules! vm_exit_handler_with_default {
 }
 
 /// Simplified MMIO handler for common memory access patterns
-/// 
+///
 /// # Example
 /// ```rust
 /// mmio_handler!(gpa, is_write, data_size, {
@@ -75,9 +75,9 @@ macro_rules! mmio_handler {
                 },)+
                 _ => {
                     log::warn!("Unhandled MMIO access at {:#x}", addr);
-                    Err($crate::errors::DeviceError::InvalidMmioAccess { 
-                        offset: addr, 
-                        size: $data_size 
+                    Err($crate::errors::DeviceError::InvalidMmioAccess {
+                        offset: addr,
+                        size: $data_size
                     }.into())
                 }
             }
@@ -86,7 +86,7 @@ macro_rules! mmio_handler {
 }
 
 /// Generate a VM exit loop with automatic retry logic
-/// 
+///
 /// # Example
 /// ```rust
 /// vm_exit_loop!(vcpu, max_exits: 1000, {
@@ -106,10 +106,10 @@ macro_rules! vm_exit_loop {
                         "VM exit storm detected".into()
                     ).into());
                 }
-                
+
                 let exit = $vcpu.run()?;
                 exit_count += 1;
-                
+
                 $crate::vm_exit_handler!(exit, {
                     $( $pat => $handler, )+
                 })?;

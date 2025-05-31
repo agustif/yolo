@@ -1,10 +1,10 @@
 //! Hypercall handling macros
-//! 
+//!
 //! Provides macros for defining and handling guest-to-host hypercalls
 //! with automatic parameter validation and return value handling.
 
 /// Define hypercall constants with automatic name resolution
-/// 
+///
 /// # Example
 /// ```rust
 /// hypercall_constants! {
@@ -20,7 +20,7 @@ macro_rules! hypercall_constants {
         $(
             pub const $name: u64 = $value;
         )+
-        
+
         /// Get hypercall name from ID for debugging
         pub fn hypercall_name(call_id: u64) -> &'static str {
             match call_id {
@@ -28,7 +28,7 @@ macro_rules! hypercall_constants {
                 _ => "UNKNOWN_HYPERCALL",
             }
         }
-        
+
         /// Check if hypercall ID is valid
         pub fn is_valid_hypercall(call_id: u64) -> bool {
             match call_id {
@@ -40,7 +40,7 @@ macro_rules! hypercall_constants {
 }
 
 /// Handle hypercall dispatch with pattern matching
-/// 
+///
 /// # Example
 /// ```rust
 /// hypercall_dispatch!(vcpu, {
@@ -53,9 +53,9 @@ macro_rules! hypercall_constants {
 macro_rules! hypercall_dispatch {
     ($vcpu:expr, { $( $call_id:ident => $handler:expr ),+ $(,)? }) => {{
         let hypercall_num = $vcpu.get_register($crate::traits::CpuRegister::GeneralPurpose(0))?;
-        
+
         tracing::trace!("Hypercall dispatch: {:#x} ({})", hypercall_num, $crate::hypercall_name(hypercall_num));
-        
+
         match hypercall_num {
             $( $call_id => {
                 tracing::debug!("Handling hypercall: {}", stringify!($call_id));
@@ -74,7 +74,7 @@ macro_rules! hypercall_dispatch {
 }
 
 /// Validate hypercall parameters from CPU registers
-/// 
+///
 /// # Example
 /// ```rust
 /// hypercall_params!(vcpu, {
@@ -96,12 +96,12 @@ macro_rules! hypercall_params {
                     "GuestAddress" => reg_val, // Will be wrapped below
                     _ => reg_val,
                 };
-                
+
                 $( // Optional constraint validation
                     match stringify!($constraint) {
                         "max" => {
                             if converted > $limit {
-                                tracing::error!("Hypercall parameter {} exceeds max: {} > {}", 
+                                tracing::error!("Hypercall parameter {} exceeds max: {} > {}",
                                                stringify!($name), converted, $limit);
                                 $vcpu.set_register($crate::traits::CpuRegister::GeneralPurpose(0), 1)?; // EINVAL
                                 return Ok(());
@@ -109,7 +109,7 @@ macro_rules! hypercall_params {
                         }
                         "min" => {
                             if converted < $limit {
-                                tracing::error!("Hypercall parameter {} below min: {} < {}", 
+                                tracing::error!("Hypercall parameter {} below min: {} < {}",
                                                stringify!($name), converted, $limit);
                                 $vcpu.set_register($crate::traits::CpuRegister::GeneralPurpose(0), 1)?; // EINVAL
                                 return Ok(());
@@ -118,7 +118,7 @@ macro_rules! hypercall_params {
                         _ => compile_error!("Unknown constraint type"),
                     }
                 )?
-                
+
                 match stringify!($ty) {
                     "GuestAddress" => $crate::traits::GuestAddress(converted) as $ty,
                     "usize" => converted as usize as $ty,
@@ -131,7 +131,7 @@ macro_rules! hypercall_params {
 }
 
 /// Handle hypercall with automatic parameter extraction and return value setting
-/// 
+///
 /// # Example
 /// ```rust
 /// hypercall_handler!(vcpu, guest_mem, console_write, {
@@ -153,15 +153,15 @@ macro_rules! hypercall_handler {
         body: $body:expr $(,)?
     }) => {{
         tracing::debug!("Executing hypercall: {}", stringify!($name));
-        
+
         // Extract parameters
         $crate::hypercall_params!($vcpu, {
             $( $param: $reg => $ty $( , $constraint: $limit )?, )*
         });
-        
+
         // Execute handler body
         let result: Result<u64, $crate::CrabError> = $body;
-        
+
         // Set return value
         match result {
             Ok(ret_val) => {
@@ -179,7 +179,7 @@ macro_rules! hypercall_handler {
 }
 
 /// Define a complete hypercall interface with handlers
-/// 
+///
 /// # Example
 /// ```rust
 /// hypercall_interface! {
@@ -197,7 +197,7 @@ macro_rules! hypercall_interface {
         $crate::hypercall_constants! {
             $( $call_name = $call_id, )+
         }
-        
+
         // Define dispatcher
         pub fn $interface_name<V, M>(vcpu: &V, guest_mem: &M) -> $crate::CrabResult<()>
         where
@@ -205,11 +205,11 @@ macro_rules! hypercall_interface {
             M: $crate::traits::GuestMemory,
         {
             let hypercall_num = vcpu.get_register($crate::traits::CpuRegister::GeneralPurpose(0))?;
-            
+
             match hypercall_num {
                 $( $call_id => $handler(vcpu, guest_mem), )+
                 _ => {
-                    tracing::warn!("Unknown hypercall in {}: {:#x}", 
+                    tracing::warn!("Unknown hypercall in {}: {:#x}",
                                   stringify!($interface_name), hypercall_num);
                     vcpu.set_register($crate::traits::CpuRegister::GeneralPurpose(0), u64::MAX)?;
                     Ok(())
@@ -220,7 +220,7 @@ macro_rules! hypercall_interface {
 }
 
 /// Create a hypercall that returns data via guest memory
-/// 
+///
 /// # Example
 /// ```rust
 /// hypercall_data_return!(vcpu, guest_mem, {
@@ -242,7 +242,7 @@ macro_rules! hypercall_data_return {
         $crate::hypercall_params!($vcpu, {
             $( $param: $reg => $ty, )+
         });
-        
+
         // Validate output buffer is in guest memory
         $(
             if stringify!($ty) == "GuestAddress" {
@@ -253,7 +253,7 @@ macro_rules! hypercall_data_return {
                 }
             }
         )+
-        
+
         // Execute body and handle return
         let result: Result<u64, $crate::CrabError> = $body;
         match result {
@@ -271,7 +271,7 @@ macro_rules! hypercall_data_return {
 }
 
 /// Benchmark hypercall performance
-/// 
+///
 /// # Example
 /// ```rust
 /// hypercall_benchmark!("console_write", {
@@ -286,13 +286,13 @@ macro_rules! hypercall_benchmark {
             let start = std::time::Instant::now();
             let result = $body;
             let duration = start.elapsed();
-            
+
             if duration.as_micros() > 100 {
                 tracing::warn!("Slow hypercall {}: {:?}", $name, duration);
             } else {
                 tracing::trace!("Hypercall {} took {:?}", $name, duration);
             }
-            
+
             result
         }
         #[cfg(not(feature = "profiling"))]

@@ -8,5 +8,6 @@ crab-types = { path = "../../../crab-types" }
 crab-mem = { path = "../../../crab-mem" }
 virtio-devices = "0.1.0"
 virtio-queue = "0.14.0"
+tracing = "0.1"
 
 # vmnet is a system framework, not a Rust crate dependency 

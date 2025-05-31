@@ -188,7 +188,7 @@ mod tests {
     #[test]
     #[cfg(feature = "hvf-ffi")]
     fn test_vm_hello_world() {
-        use crate::hvf::{guest_code, exit_handler::ExitHandler, GUEST_CODE_ADDR, CONSOLE_DEVICE_ADDR};
+        use crate::hvf::{arm64::guest_code, runtime::exit_handler::ExitHandler, GUEST_CODE_ADDR, CONSOLE_DEVICE_ADDR};
         
         let _ = env_logger::try_init();
         
@@ -206,7 +206,7 @@ mod tests {
         
         // Write guest code to VM memory
         guest_code::write_guest_code_to_vm(|addr, data| {
-            vm.write_guest_memory(addr, data).map_err(|_| crate::hvf::HvfErrorCode::Error)
+            vm.guest_memory().write(addr, data).map_err(|_| crate::hvf::HvfErrorCode::Error)
         }).expect("Should write guest code");
         
         // Create vCPU

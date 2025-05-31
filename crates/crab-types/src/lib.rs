@@ -1,7 +1,7 @@
 #![no_std]
 
 //! Core types and traits for the Crab VMM
-//! 
+//!
 //! This crate provides the foundational types, traits, and constants
 //! shared across all VMM components. It maintains no_std compatibility
 //! for maximum portability.
