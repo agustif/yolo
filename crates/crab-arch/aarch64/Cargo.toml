@@ -1,0 +1,10 @@
+[package]
+name = "crab-arch-aarch64"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+crab-types = { path = "../../crab-types" }
+crab-mem = { path = "../../crab-mem" }
+aarch64-cpu = "9.4"
+tock-registers = "0.9"

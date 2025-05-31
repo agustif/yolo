@@ -1,0 +1,126 @@
+[package]
+name = "crab-hv"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "debug_hvf"
+path = "../../debug_hvf.rs"
+required-features = ["hvf-ffi"]
+
+[[bin]]
+name = "test_pc_register"
+path = "../../test_pc_register.rs"
+required-features = ["hvf-ffi"]
+
+[[bin]]
+name = "test_arm64_setup"
+path = "../../test_arm64_setup.rs"
+required-features = ["hvf-ffi"]
+
+[[bin]]
+name = "test_hello_vm"
+path = "../../test_hello_vm.rs"
+required-features = ["hvf-ffi"]
+
+[[bin]]
+name = "final_hello_vm"
+path = "../../final_hello_vm.rs"
+
+[[bin]]
+name = "hello_vm_diagnostic"
+path = "../../hello_vm_diagnostic.rs"
+
+[[bin]]
+name = "hello_vm_working"
+path = "../../hello_vm_working.rs"
+
+[[bin]]
+name = "hello_vm_ultimate"
+path = "../../hello_vm_ultimate.rs"
+
+[[bin]]
+name = "simple_hello_vm"
+path = "../../simple_hello_vm.rs"
+
+[[bin]]
+name = "final_working_hello"
+path = "../../final_working_hello.rs"
+
+[[bin]]
+name = "prove_it_works"
+path = "../../prove_it_works.rs"
+
+[[bin]]
+name = "minimal_test"
+path = "../../minimal_test.rs"
+
+[[bin]]
+name = "final_test"
+path = "../../final_test.rs"
+
+[[bin]]
+name = "hello_vm_works"
+path = "../../hello_vm_works.rs"
+
+[[bin]]
+name = "clean_hello_vm"
+path = "../../clean_hello_vm.rs"
+required-features = ["hvf-ffi"]
+
+[[bin]]
+name = "high_level_demo"
+path = "../../high_level_demo.rs"
+required-features = ["hvf-ffi"]
+
+[build-dependencies]
+cc = "1.0"
+
+[dependencies]
+crab-types = { path = "../crab-types" }
+anyhow = { workspace = true }
+libc = { workspace = true }
+log = { workspace = true }
+thiserror = { workspace = true }
+env_logger = { workspace = true }
+
+# Backend abstraction and zero-cost dispatch
+enum_dispatch = "0.3"
+
+# Hypervisor Framework bindings
+hv = { version = "0.1.2", optional = true }
+# KVM support for future Linux compatibility
+kvm-ioctls = { version = "0.14", optional = true }
+kvm-bindings = { version = "0.6", optional = true }
+
+# Utility crates
+cfg-if = "1.0"
+
+# Testing dependencies
+proptest = { version = "1.0", optional = true }
+test-case = { version = "3.0", optional = true }
+mockall = { version = "0.12", optional = true }
+
+# Profiling and benchmarking
+pprof = { version = "0.13", features = ["flamegraph"], optional = true }
+criterion = { version = "0.5", features = ["html_reports"], optional = true }
+
+[features]
+default = ["hvf-ffi"]
+
+# Apple Hypervisor Framework backends
+hvf-ffi = []                    # Direct FFI implementation (production)
+hvf-safe = ["dep:hv"]          # High-level hv crate (comparison baseline)
+hvf = ["hvf-ffi"]              # Alias for backward compatibility
+
+# KVM support for Linux cross-platform testing
+kvm = ["dep:kvm-ioctls", "dep:kvm-bindings"]
+
+# Testing and development features
+mock = ["dep:mockall"]         # Mock backend for unit testing
+testing = ["dep:proptest", "dep:test-case", "mock"]
+profiling = ["dep:pprof"]
+benchmarking = ["dep:criterion", "profiling"]
+
+# Comprehensive testing suite
+full-testing = ["testing", "benchmarking", "hvf-ffi", "hvf-safe"]

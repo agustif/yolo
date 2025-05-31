@@ -1,0 +1,9 @@
+[package]
+name = "crab-devices-virtio-rng"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+crab-types = { path = "../../../crab-types" }
+virtio-devices = "0.1.0"
+virtio-queue = "0.14.0"

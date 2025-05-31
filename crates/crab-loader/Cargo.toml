@@ -1,0 +1,14 @@
+[package]
+name = "crab-loader"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+crab-types = { path = "../crab-types" }
+crab-mem = { path = "../crab-mem" }
+anyhow = { workspace = true }
+linux-loader = { workspace = true, features = ["elf"] }
+vm-memory = { workspace = true, features = ["backend-mmap"] }
+vmm-sys-util = { workspace = true }
+
+# virtio-spec-rs and virtio-queue are used by devices, not directly by loader

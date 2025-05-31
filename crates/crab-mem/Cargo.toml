@@ -1,0 +1,11 @@
+[package]
+name = "crab-mem"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+crab-types = { path = "../crab-types" }
+crab-hv = { path = "../crab-hv" }
+anyhow = { workspace = true }
+vm-memory = { workspace = true, features = ["backend-mmap"] }
+vmm-sys-util = { workspace = true }

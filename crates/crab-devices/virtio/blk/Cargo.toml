@@ -1,0 +1,19 @@
+[package]
+name = "crab-devices-virtio-blk"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+crab-types = { path = "../../../crab-types" }
+crab-mem = { path = "../../../crab-mem" }
+virtio-devices = "0.1.0"
+virtio-queue = "0.14.0"
+rio = { version = "0.9", optional = true }
+memmap2 = { version = "0.9.5", optional = true }
+anyhow = { workspace = true }
+rayon = { workspace = true }
+
+[features]
+default = []
+# Feature for the rio (io_uring) and memmap2 backend for block device
+blk-backend-io-uring = ["dep:rio", "dep:memmap2"]
