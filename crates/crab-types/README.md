@@ -1,20 +1,38 @@
-# crab-types
+# CrabVMM Core Types
 
 ![status-experimental](https://img.shields.io/badge/status-experimental-orange)
 
-⚠️ Experimental crate – not production-grade. API and safety guarantees will change.
+**⚠️ Crab-VMM is pre-alpha research code.** It is *not* hardened, audited, or supported for any production workload. Expect breaking changes and security gaps. Use only in disposable test environments.
 
-Core types and trait definitions shared across Crab-VMM.
+The `crab-types` crate defines core types and trait definitions used across all Crab-VMM components.
 
-## Usage
+## Installation
 
-Add to your project:
+Add to your `Cargo.toml`:
 
 ```toml
 [dependencies]
 crab-types = { path = "../crab-types" }
 ```
 
+## Usage
+
+```rust
+use crab_types::{CrabError, CrabResult, VmId};
+
+// Example: parsing a VM Id
+let vm_id: VmId = "vm_123".parse()?;
+```
+
 ## Documentation
 
-Refer to [docs/architecture.md](../../docs/architecture.md) for architecture details and [docs/security.md](../../docs/security.md) for security models. 
+- docs/architecture.md — Architecture overview
+- docs/security.md — Security strategies
+
+## Testing
+
+Run tests:
+
+```bash
+cargo test -p crab-types
+``` 

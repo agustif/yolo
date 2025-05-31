@@ -3,7 +3,7 @@
 //! Showcases the high-level runtime API for creating and managing VMs
 //! with general guest OS loading and execution on macOS using Apple Hypervisor Framework.
 
-use crate::{VirtualMachine, MB};
+use crate::MB;
 use crab_types::{CrabError, CrabResult, RuntimeError};
 use log::{error, info, warn};
 
@@ -43,7 +43,7 @@ fn run_hvf_demo() -> CrabResult<()> {
     use crab_hv::hvf::runtime::exit_handler::ExitHandler;
     use crab_hv::hvf::{HvfHypervisor, CONSOLE_DEVICE_ADDR, GUEST_CODE_ADDR};
     use crab_types::{
-        CpuRegister, GuestAddress, Hypervisor, VcpuId, VirtualCpu, VirtualMachine, VmExit,
+        CpuRegister, Hypervisor, VcpuId, VirtualCpu, VirtualMachine, VmExit,
     };
 
     info!("🔧 Creating HVF hypervisor");
@@ -175,7 +175,7 @@ fn run_hvf_demo() -> CrabResult<()> {
 
 /// Demonstrates the VMM API with mock implementations (for testing)
 fn run_mock_demo() -> CrabResult<()> {
-    use crab_types::{CpuRegister, Hypervisor, VcpuId, VirtualCpu, VirtualMachine, VmExit};
+    
 
     info!("🧪 Running mock VMM demo (no hardware virtualization)");
 

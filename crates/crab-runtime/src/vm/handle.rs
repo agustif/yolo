@@ -9,7 +9,7 @@ use crate::vm::{VmConfig, VmMetrics};
 use crab_hv::hvf::{HvfHypervisor, HvfVcpu, HvfVm};
 use crab_mem::GuestMemory;
 use crab_types::{
-    CrabError, CrabResult, GuestAddress, Hypervisor, VcpuId, VirtualCpu, VirtualMachine,
+    CrabError, CrabResult, Hypervisor, VcpuId, VirtualCpu, VirtualMachine,
 };
 
 use std::collections::VecDeque;

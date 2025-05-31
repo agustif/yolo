@@ -11,9 +11,3 @@ pub mod virtio;
 pub mod vmm_main;
 
 // Re-export all macros for convenient use
-pub use exit_handler::*;
-pub use guest_mem::*;
-pub use hypercall::*;
-pub use profiling::*;
-pub use virtio::*;
-pub use vmm_main::*;

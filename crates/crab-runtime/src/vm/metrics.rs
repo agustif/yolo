@@ -3,7 +3,6 @@
 //! Provides Prometheus-compatible metrics for VM runtime performance,
 //! resource usage, and operational statistics.
 
-use prometheus_client::encoding::text::encode;
 use prometheus_client::metrics::{counter::Counter, gauge::Gauge};
 use prometheus_client::registry::Registry;
 

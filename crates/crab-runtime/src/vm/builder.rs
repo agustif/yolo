@@ -3,9 +3,9 @@
 //! Provides a fluent API for configuring virtual machines before creation.
 
 use crate::vm::metrics::VmRuntimeMetrics;
-use crate::vm::{BootConfig, DeviceConfig, VirtualMachine, VmConfig};
+use crate::vm::{VirtualMachine, VmConfig};
 use crab_types::{CrabError, CrabResult};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::Arc;
 
 /// Builder for configuring and creating VirtualMachine instances

@@ -11,7 +11,7 @@ pub use command::CommandExecutor;
 pub use environment::ExecutionEnvironment;
 pub use result::{ExecutionResult, ExecutionStatus};
 
-use crab_types::{CrabError, CrabResult};
+use crab_types::CrabResult;
 use std::time::Duration;
 
 /// Default execution timeout for commands

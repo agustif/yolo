@@ -17,7 +17,6 @@ pub use lifecycle::VmLifecycle;
 use crate::executor::ExecutionResult;
 use crate::vm::metrics::VmRuntimeMetrics;
 use crab_types::{CrabError, CrabResult};
-use std::path::Path;
 use std::sync::Arc;
 use tracing;
 
