@@ -6,7 +6,6 @@
 use crate::hvf::ffi;
 use crab_types::HypervisorError;
 use std::ffi::c_void;
-use libc::{size_t, c_int};
 
 /// Standard memory layout constants for ARM64 VMs
 pub mod layout {

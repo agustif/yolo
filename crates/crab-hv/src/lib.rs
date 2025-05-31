@@ -206,7 +206,7 @@ mod tests {
         
         // Write guest code to VM memory
         guest_code::write_guest_code_to_vm(|addr, data| {
-            vm.guest_memory().write(addr, data).map_err(|_| crate::hvf::HvfErrorCode::Error)
+            vm.guest_memory().write(crab_types::GuestAddress(addr), data).map_err(|_| crate::hvf::HvfErrorCode::Error)
         }).expect("Should write guest code");
         
         // Create vCPU

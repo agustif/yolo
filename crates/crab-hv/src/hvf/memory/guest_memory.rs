@@ -1,6 +1,5 @@
 //! HVF Guest Memory implementation
 
-use crate::hvf::memory::setup::MemoryRegion;
 use crab_types::{GuestMemory, MemoryError, GuestAddress};
 use std::sync::{Arc, Mutex};
 

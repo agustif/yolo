@@ -3,7 +3,7 @@
 //! Provides zero-cost abstraction over multiple hypervisor backends using
 //! enum_dispatch for compile-time backend selection.
 
-use crab_types::{HypervisorError, Hypervisor, VirtualMachine, VirtualCpu};
+use crab_types::HypervisorError;
 use crate::capability::BackendType;
 use enum_dispatch::enum_dispatch;
 
