@@ -23,7 +23,7 @@ enum_dispatch = "0.3"
 # Hypervisor Framework bindings
 hv = { version = "0.1.2", optional = true }
 # KVM support for future Linux compatibility
-kvm-ioctls = { version = "0.14", optional = true }
+kvm-ioctls = { version = "0.19", optional = true }
 kvm-bindings = { version = "0.6", optional = true }
 
 # Utility crates
